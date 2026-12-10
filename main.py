@@ -2,7 +2,6 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-import asyncio
 import os
 import random
 
@@ -39,9 +38,8 @@ async def predict_cancer(file: UploadFile = File(...)):
     if not file.filename.lower().endswith(('.png', '.jpg')):
         raise HTTPException(status_code=400, detail="Invalid file type. Only PNG and JPG are allowed.")
 
-    # Step 1: Feature Extraction (Simulated: CPU-intensive task)
+    # Step 1: Feature Extraction (Simulated)
     print(f"Received file: {file.filename}. Starting feature extraction...")
-    await asyncio.sleep(1.5)
 
     # Step 2: Weka Model Inference (Simulated: Classification)
     is_positive = random.choice([True, False])
