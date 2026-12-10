@@ -64,4 +64,4 @@ async def predict_cancer(file: UploadFile = File(...)):
 # Minimal root endpoint for health check
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "model": "simulated_weka_3.8.7"}
+    return {"status": "ok", "model": "simulated_weka_3.8.7", "version": "2.0-fast"}
