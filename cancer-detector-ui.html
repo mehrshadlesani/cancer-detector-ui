@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Mammography Cancer Detector</title>
+<meta name="description" content="A professional demo of a 3-stage ML pipeline for cancer detection using mammography images.">
+<style>
+:root {
+    /* Color Palette */
+    --bg: #f8f9fa; /* Near-white clinical background */
+    --fg: #1e293b; /* Deep medical navy text */
+    --accent: #008080; /* Clinical Teal */
+    --semantic-positive: #10b981; /* Green for positive/malignant */
+    --semantic-negative: #ef4444; /* Red for negative/benign */
+    /* Typography & Spacing */
+    --font-display: 'Inter', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-utility: 'Inter', sans-serif;
+    --spacing-unit: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #121212; /* Dark clinical background */
+        --fg: #e0e0e0; /* Light gray text */
+        --accent: #4db6ac; /* Lighter teal for dark mode */
+        --semantic-positive: #34d399;
+        --semantic-negative: #f87171;
+    }
+}
+
+:root[data-theme="dark"] {
+    --bg: #121212;
+    --fg: #e0e0e0;
+    --accent: #4db6ac;
+    --semantic-positive: #34d399;
+    --semantic-negative: #f87171;
+}
+
+/* Base Reset & Layout (Contract Compliance) */
+body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    margin: 0;
+    padding-block: calc(env(safe-area-inset-top, 0px) + calc(env(safe-area-inset-bottom, 0px))); /* Vertical safe-area padding */
+}
+
+.container {
+    /* Side gutter and max-width for optimal reading */
+    padding-inline: max(16px, env(safe-area-inset-left, 0px));
+    padding-inline: max(16px, env(safe-area-inset-right, 0px));
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+/* Typography and Heading Styles */
+h1 {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    text-align: center;
+    margin-top: var(--spacing-unit);
+    margin-bottom: calc(var(--spacing-unit) * 2);
+    letter-spacing: -0.02em; /* Balance text wrapping */
+}
+
+h2 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-top: calc(var(--spacing-unit) * 2);
+    margin-bottom: var(--spacing-unit);
+    text-wrap: balance;
+}
+
+p {
+    font-size: 1rem;
+    margin-bottom: var(--spacing-unit);
+}
+
+.caption {
+    font-size: 0.85rem;
+    color: var(--fg);
+    opacity: 0.7;
+    font-style: italic;
+}
+
+/* Form and Input Styling */
+.form-group {
+    margin-bottom: calc(var(--spacing-unit) * 1.5);
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--fg);
+}
+
+input[type="file"] {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--fg);
+    background-color: var(--bg);
+    color: var(--fg);
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+button {
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+    border: none;
+    text-align: center;
+    font-family: var(--font-body);
+    min-width: 150px;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: var(--bg); /* White on teal */
+}
+
+.btn-primary:hover {
+    background-color: #007373; /* Slightly darker teal */
+    transform: translateY(-1px);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+/* Stage Cards (Process Visualization) */
+.stage-card {
+    background-color: var(--bg);
+    border: 1px solid var(--fg);
+    border-radius: 12px;
+    padding: var(--spacing-unit) calc(var(--spacing-unit) * 1.5);
+    margin-bottom: var(--spacing-unit);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s ease;
+}
+
+.stage-card.complete {
+    border-left: 6px solid var(--accent);
+    opacity: 0.9;
+}
+.stage-card.complete h3 {
+    color: var(--accent);
+}
+
+/* Result Display */
+.result-card {
+    text-align: center;
+    padding: calc(var(--spacing-unit) * 4);
+    margin-top: calc(var(--spacing-unit) * 3);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    animation: fadeIn 0.8s ease-out;
+}
+
+.result-card h2 {
+    font-size: 2.5rem;
+    margin: 0;
+}
+
+.result-card.positive {
+    background-color: rgba(240, 185, 16, 0.1); /* Soft yellow background */
+    border: 1px solid var(--semantic-positive);
+    color: var(--semantic-positive);
+}
+
+.result-card.negative {
+    background-color: rgba(229, 115, 115, 0.1); /* Soft red background */
+    border: 1px solid var(--semantic-negative);
+    color: var(--semantic-negative);
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Mammography Cancer Detector</h1>
+        <p class="caption">A high-fidelity demonstration of a machine learning pipeline for early detection, featuring Feature Extraction, Weka Modeling, and a responsive web service layer.</p>
+    </header>
+
+    <section id="input">
+        <h2>1. Image Input & Preprocessing</h2>
+        <div class="stage-card complete">
+            <p>Upload a mammography image file. The system performs initial data cleaning and normalization, preparing the raw pixel data for deep feature analysis. (Mock Step)</p>
+        </div>
+
+        <div class="form-group">
+            <label for="imageFile">Select Mammography Image (PNG/JPG)</label>
+            <input type="file" id="imageFile" accept=".png, .jpg">
+        </div>
+
+        <button id="runPipelineBtn" class="btn-primary">
+            Start Detection Pipeline
+        </button>
+    </section>
+
+    <section id="process" style="margin-top: calc(var(--spacing-unit) * 3);">
+        <h2>2. ML Pipeline Execution</h2>
+        <div class="stage-card complete">
+            <h3>Feature Extraction (HOG/GLCM/LBP)</h3>
+            <p class="caption">Raw image data is transformed into a fixed-length numerical vector (3930 features) using advanced image descriptors (HOG, GLCM, LBP).</p>
+        </div>
+        <div class="stage-card complete">
+            <h3>Weka Model Inference</h3>
+            <p class="caption">The 3930-dimension feature vector is passed to the trained Weka model for classification (Positive/Negative).</p>
+        </div>
+    </section>
+
+    <section id="result" style="margin-top: calc(var(--spacing-unit) * 3);">
+        <h2>3. Prediction Result</h2>
+        <div id="predictionOutput" class="result-card negative">
+            <h2>Status Pending</h2>
+            <p class="caption">Press "Start Detection Pipeline" to begin the simulated analysis.</p>
+        </div>
+    </section>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const runPipelineBtn = document.getElementById('runPipelineBtn');
+    const predictionOutput = document.getElementById('predictionOutput');
+    const imageFile = document.getElementById('imageFile');
+
+    // --- Simulated ML Pipeline Function ---
+    const runDetection = async () => {
+        if (imageFile.files.length === 0) {
+            alert("Please select an image file to start the analysis.");
+            return;
+        }
+
+        // Disable button and set loading state
+        runPipelineBtn.disabled = true;
+        runPipelineBtn.textContent = "Analyzing...";
+        predictionOutput.className = 'result-card negative'; // Reset color
+        predictionOutput.innerHTML = `<h2>Analyzing...</h2><p class="caption">Feature extraction and Weka inference running...</p>`;
+
+        // Same-origin API call: works locally and on any live host
+        const endpoint = "/predict";
+        const formData = new FormData();
+        formData.append('file', imageFile.files[0]);
+
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) {
+                const error = await response.json().catch(() => ({ detail: "Unknown API error" }));
+                throw new Error(`API Error: ${error.detail || response.statusText}`);
+            }
+
+            const data = await response.json();
+
+            // Data is expected to match PredictionResult model (prediction, confidence, recommendation)
+
+            const predictedLabel = data.prediction;
+            const confidence = data.confidence;
+
+            // Update result card
+            if (predictedLabel.includes("Malignant")) {
+                predictionOutput.className = 'result-card positive';
+                predictionOutput.innerHTML = `
+                    <h2>${predictedLabel}</h2>
+                    <p class="caption" style="font-size: 1.5rem; font-weight: bold;">High Confidence: ${(confidence * 100).toFixed(2)}%</p>
+                    <p>Recommendation: Immediate follow-up with a specialist is strongly advised based on this model's prediction.</p>
+                `;
+            } else {
+                predictionOutput.className = 'result-card negative';
+                predictionOutput.innerHTML = `
+                    <h2>${predictedLabel}</h2>
+                    <p class="caption" style="font-size: 1.5rem; font-weight: bold;">Confidence: ${(confidence * 100).toFixed(2)}%</p>
+                    <p>Recommendation: Routine follow-up and monitoring are suggested. Consult your care provider for full interpretation.</p>
+                `;
+            }
+        } catch (error) {
+            console.error("Detection failed:", error);
+            predictionOutput.className = 'result-card negative';
+            predictionOutput.innerHTML = `<h2>Error</h2><p class="caption">Analysis failed. Check the console for details or ensure the backend API is running.</p>`;
+        } finally {
+            // Re-enable button and reset state
+            runPipelineBtn.disabled = false;
+            runPipelineBtn.textContent = "Start Detection Pipeline";
+        }
+    };
+
+    runPipelineBtn.addEventListener('click', runDetection);
+});
+</script>
+</body>
+</html>
